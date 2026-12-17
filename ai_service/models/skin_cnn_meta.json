@@ -1,0 +1,29 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "input_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "class_names": [
+    "acne_blemish",
+    "eczema_erythema",
+    "healthy_clear",
+    "hyperpigmentation"
+  ],
+  "turkish_labels": {
+    "acne_blemish": "Akne / Sivilce ve Enflamasyon",
+    "eczema_erythema": "Egzema / Eritem",
+    "healthy_clear": "Sağlıklı / Normal Cilt",
+    "hyperpigmentation": "Hiperpigmentasyon / Güneş Lekesi"
+  },
+  "val_accuracy": 0.75,
+  "val_macro_f1": 0.6667,
+  "test_metrics": null
+}

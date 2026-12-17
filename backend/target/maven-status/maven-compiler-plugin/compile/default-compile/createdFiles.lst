@@ -1,0 +1,13 @@
+com\dermai\skinanalysis\dto\PythonAnalysisResponse$TextureDetails.class
+com\dermai\skinanalysis\service\SkinAnalysisService$1.class
+com\dermai\skinanalysis\dto\PythonAnalysisResponse$RegionalMetric.class
+com\dermai\skinanalysis\SkinAnalysisApplication.class
+com\dermai\skinanalysis\dto\PythonAnalysisResponse$BlemishDetails.class
+com\dermai\skinanalysis\dto\PythonAnalysisResponse.class
+com\dermai\skinanalysis\dto\PythonAnalysisResponse$RegionInfo.class
+com\dermai\skinanalysis\repository\AnalysisRecordRepository.class
+com\dermai\skinanalysis\service\SkinAnalysisService.class
+com\dermai\skinanalysis\config\AppConfig.class
+com\dermai\skinanalysis\model\AnalysisRecord$AnalysisRecordBuilder.class
+com\dermai\skinanalysis\model\AnalysisRecord.class
+com\dermai\skinanalysis\controller\SkinAnalysisController.class
