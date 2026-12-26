@@ -1,8 +1,7 @@
 // Akıllı API Yönlendirme: Spring Boot (8080) varsa oraya gider, yoksa doğrudan Python (8000)'e bağlanır
-const API_HOST = window.location.hostname || "localhost";
 let API_BASE_URL = window.location.port === "8080"
-    ? `http://${API_HOST}:8080/api/v1`
-    : `http://${API_HOST}:8000/api`;
+    ? "http://localhost:8080/api/v1"
+    : "http://localhost:8000/api";
 
 let selectedFile = null;
 let originalImageBase64 = null;
@@ -40,16 +39,12 @@ const annotatedImage = document.getElementById("annotatedImage");
 const toggleViewBtn = document.getElementById("toggleViewBtn");
 const regionNotes = document.getElementById("regionNotes");
 
-if (faceCoverage && faceCoverage.parentElement) {
-    faceCoverage.parentElement.style.display = "none";
-}
-
 // 1. Akıllı Sağlık & Bağlantı Kontrolü
 async function checkApiHealth() {
     try {
-        const springRes = await fetch(`http://${API_HOST}:8080/api/v1/health`);
+        const springRes = await fetch("http://localhost:8080/api/v1/health");
         if (springRes.ok) {
-            API_BASE_URL = `http://${API_HOST}:8080/api/v1`;
+            API_BASE_URL = "http://localhost:8080/api/v1";
             apiStatusBadge.textContent = "● Spring Boot + DB Bağlı (Port 8080)";
             apiStatusBadge.classList.add("connected");
             return;
@@ -57,9 +52,9 @@ async function checkApiHealth() {
     } catch (_) {}
 
     try {
-        const pythonRes = await fetch(`http://${API_HOST}:8000/health`);
+        const pythonRes = await fetch("http://localhost:8000/health");
         if (pythonRes.ok) {
-            API_BASE_URL = `http://${API_HOST}:8000/api`;
+            API_BASE_URL = "http://localhost:8000/api";
             apiStatusBadge.textContent = "● Python AI Motoru Bağlı (Port 8000)";
             apiStatusBadge.classList.add("connected");
             return;
@@ -193,28 +188,41 @@ function renderResults(data) {
     overallScore.textContent = data.overall_health_score;
     statusEvaluation.textContent = data.status_evaluation;
 
-    // Sivilce & Egzama Metrikleri
+    // Leke, Egzema, Akne & Ben Metrikleri
     const blemish = data.blemish_analysis;
     spotCount.textContent = blemish.detected_spots_count;
 
-    const acneCount = blemish.acne_spots_count ?? blemish.pigment_spots_count ?? 0;
     let subText = `Şiddet: <strong>${blemish.blemish_severity_score}/100</strong>`;
     if (blemish.eczema_redness_count !== undefined) {
-        subText += `<br>🔴 Egzema/Eritem: <strong>${blemish.eczema_redness_count}</strong> | 🟠 Sivilce / Akne: <strong>${acneCount}</strong>`;
+        const moleCount = (blemish.mole_count !== undefined && blemish.mole_count !== null)
+            ? blemish.mole_count
+            : Math.max(0, (blemish.detected_spots_count || 0) - (blemish.eczema_redness_count || 0) - (blemish.pigment_spots_count || 0));
+        subText += `<br>🔴 Egzema/Eritem: <strong>${blemish.eczema_redness_count}</strong> | 🟠 Akne/Sivilce: <strong>${blemish.pigment_spots_count}</strong> | 🟣 Ben: <strong>${moleCount}</strong>`;
     }
     spotSeverity.innerHTML = subText;
     spotBar.style.width = `${Math.min(100, blemish.blemish_severity_score)}%`;
 
-    // Kırışıklık Metrikleri
+    // Kırışıklık & Pürüzsüzlük Metrikleri
     const texture = data.texture_and_wrinkle_analysis;
     wrinkleScore.textContent = `${texture.wrinkle_score}`;
     smoothnessScore.textContent = `${texture.smoothness_score}%`;
     wrinkleBar.style.width = `${Math.min(100, texture.wrinkle_score)}%`;
 
-    // Haralick Doku Değerleri (Akademik Rapor Metrikleri)
+    // Haralick Doku Değerleri
     haralickContrast.textContent = texture.haralick_contrast;
     haralickHomogeneity.textContent = texture.haralick_homogeneity;
     haralickEnergy.textContent = texture.haralick_energy;
+
+    // Yüz Kapsama Oranı (null ise satırı gizle)
+    if (faceCoverage) {
+        const covVal = data.region_info ? data.region_info.face_coverage_percentage : null;
+        if (covVal !== null && covVal !== undefined) {
+            faceCoverage.textContent = `${covVal}%`;
+            if (faceCoverage.parentElement) faceCoverage.parentElement.style.display = "";
+        } else {
+            if (faceCoverage.parentElement) faceCoverage.parentElement.style.display = "none";
+        }
+    }
 
     // Bölgesel Tam Yüz Analizi
     if (regionalSection && regionalGrid) {
@@ -226,7 +234,7 @@ function renderResults(data) {
                 const item = document.createElement("div");
                 item.className = "regional-item";
                 const statusText = reg.analyzed
-                    ? `Sağlık: <strong>${reg.health_score}</strong> | Odak: <strong>${reg.spots_count}</strong> | Kırışıklık: <strong>${reg.wrinkle_score}</strong>`
+                    ? `Sağlık: <strong>${reg.health_score}</strong> | Leke: <strong>${reg.spots_count}</strong> | Kırışıklık: <strong>${reg.wrinkle_score}</strong>`
                     : "Bölge tespit edilemedi";
                 item.innerHTML = `<div class="regional-title">${reg.label}</div><div class="regional-stats">${statusText}</div>`;
                 regionalGrid.appendChild(item);
@@ -237,7 +245,7 @@ function renderResults(data) {
         }
     }
 
-    // Bölge notları (sakal tespiti, yüz bulunamadı vb.)
+    // Bölge notları
     const notes = (data.region_info && data.region_info.notes) ? data.region_info.notes : [];
     if (regionNotes) {
         regionNotes.innerHTML = "";
