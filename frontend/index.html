@@ -12,158 +12,520 @@
     <!-- Üst Navigasyon Çubuğu -->
     <header class="navbar">
         <div class="nav-container">
-            <div class="logo">
-                <span class="logo-icon">✨</span>
-                <span class="logo-text">Derm<strong>AI</strong></span>
-                <span class="badge">Proje I / Bitirme Projesi</span>
+            <div class="nav-left">
+                <div class="logo" id="logoHomeBtn" style="cursor: pointer;">
+                    <span class="logo-icon">✨</span>
+                    <span class="logo-text">Derm<strong>AI</strong></span>
+                </div>
+                <nav class="main-nav" id="mainNav">
+                    <button type="button" class="nav-tab active" data-view="analyze" id="navAnalyze">Yeni Analiz</button>
+                    <button type="button" class="nav-tab" data-view="history" id="navHistory" style="display: none;">Geçmişim <span class="tab-count" id="historyCountBadge">0</span></button>
+                    <button type="button" class="nav-tab" data-view="doctor" id="navDoctor" style="display: none;">🩺 Doktor Paneli</button>
+                </nav>
             </div>
             <div class="nav-links">
                 <span class="api-status" id="apiStatusBadge">● API Kontrol Ediliyor</span>
+                <button type="button" class="btn-nav-auth" id="openAuthBtn">Giriş Yap / Kayıt Ol</button>
+                <div class="user-pill" id="userPill" style="display: none;">
+                    <span class="user-avatar" id="userAvatar">MA</span>
+                    <div class="user-meta">
+                        <span class="user-name" id="userNameDisplay">Kullanıcı</span>
+                        <span class="user-role-sub" id="userRoleSub">Hasta</span>
+                    </div>
+                    <button type="button" class="btn-logout" id="logoutBtn">Çıkış</button>
+                </div>
             </div>
         </div>
     </header>
 
     <!-- Ana İçerik -->
     <main class="container">
-        
-        <!-- Başlık Alanı -->
-        <section class="hero-section">
-            <h1>Yapay Zeka ve Görüntü İşleme ile Cilt Analizi</h1>
-            <p>Yüz fotoğrafınızı yükleyin; <strong>YuNet DNN Landmark</strong> desteğiyle kulaklar, saç ve sakal filtrelensin; <strong>Adaptif Eritem</strong> ile egzema, <strong>GLCM Doku Analizi</strong> ile kırışıklıklar saniyeler içinde analiz edilsin.</p>
+
+        <!-- ========================================================= -->
+        <!-- GÖRÜNÜM 1: YENİ ANALİZ (MEVCUT ANALİZ EKRANI)             -->
+        <!-- ========================================================= -->
+        <section id="viewAnalyze" class="app-view">
+            <section class="hero-section">
+                <h1>Yapay Zeka ve Görüntü İşleme ile Cilt Analizi</h1>
+                <p>Yüz fotoğrafınızı yükleyin; <strong>YuNet DNN Landmark</strong> desteğiyle kulaklar, saç ve sakal filtrelensin; <strong>Adaptif Eritem</strong> ile egzema, <strong>GLCM Doku Analizi</strong> ile kırışıklıklar saniyeler içinde analiz edilsin.</p>
+                <div class="guest-hint-bar" id="guestHintBar">
+                    💡 Geçmiş analizlerinizi ve fotoğraflarınızı saklamak için <button type="button" class="link-btn" id="heroLoginLink">giriş yapın veya kayıt olun</button>.
+                </div>
+            </section>
+
+            <div class="analysis-grid">
+                <!-- Sol Kolon: Fotoğraf Yükleme Alanı -->
+                <div class="card upload-card">
+                    <h2>1. Fotoğraf Yükleyin</h2>
+                    <p class="subtitle">İyi aydınlatılmış, doğrudan yüzü gösteren bir portre fotoğrafı seçiniz.</p>
+
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-content" id="dropZoneContent">
+                            <div class="upload-icon">📸</div>
+                            <p><strong>Fotoğrafı buraya sürükleyin</strong> ya da tıklayarak seçin</p>
+                            <span class="file-hint">Desteklenen: JPG, PNG, WEBP (Maks 10MB)</span>
+                        </div>
+                        <img id="imagePreview" class="preview-img" alt="Önizleme" style="display: none;">
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                    </div>
+
+                    <div class="action-buttons">
+                        <button id="analyzeBtn" class="btn btn-primary" disabled>
+                            <span class="btn-text">Analizi Başlat</span>
+                            <div class="spinner" id="btnSpinner" style="display: none;"></div>
+                        </button>
+                        <button id="resetBtn" class="btn btn-secondary" style="display: none;">Temizle</button>
+                    </div>
+
+                    <div class="saved-notice" id="savedNotice" style="display: none;">
+                        ✅ Analiz sonuçları, orijinal fotoğraf ve işaretli harita hesabınıza kaydedildi.
+                        <button type="button" class="link-btn" id="goToHistoryAfterSave">Geçmişimi Gör →</button>
+                    </div>
+                </div>
+
+                <!-- Sağ Kolon: Analiz Sonuç Paneli -->
+                <div class="card results-card" id="resultsCard">
+                    <h2>2. Analiz Raporu</h2>
+                    <p class="subtitle">Yapay zeka ve deterministik görüntü işleme metrikleri</p>
+
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-icon">📊</div>
+                        <p>Sonuçları görmek için lütfen soldaki alandan bir fotoğraf yükleyip <strong>"Analizi Başlat"</strong> butonuna basınız.</p>
+                    </div>
+
+                    <div class="results-content" id="resultsContent" style="display: none;">
+                        <div class="score-banner">
+                            <div class="score-circle">
+                                <span class="score-num" id="overallScore">--</span>
+                                <span class="score-label">/ 100</span>
+                            </div>
+                            <div class="score-details">
+                                <h3>Genel Cilt Sağlık Puanı</h3>
+                                <p id="statusEvaluation">Analiz tamamlandı.</p>
+                            </div>
+                        </div>
+
+                        <div class="metric-row">
+                            <div class="metric-box">
+                                <div class="metric-header">
+                                    <span class="metric-icon">🔴</span>
+                                    <h4>Lezyon & Egzema Analizi</h4>
+                                </div>
+                                <div class="metric-value" id="spotCount">0</div>
+                                <div class="metric-desc">Tespit Edilen Odak Sayısı</div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill fill-red" id="spotBar" style="width: 0%;"></div>
+                                </div>
+                                <div class="metric-sub" id="spotSeverity">Hesaplanıyor...</div>
+                            </div>
+
+                            <div class="metric-box">
+                                <div class="metric-header">
+                                    <span class="metric-icon">〰️</span>
+                                    <h4>Kırışıklık (GLCM)</h4>
+                                </div>
+                                <div class="metric-value" id="wrinkleScore">0</div>
+                                <div class="metric-desc">Kırışıklık & Çizgi Yoğunluğu</div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill fill-blue" id="wrinkleBar" style="width: 0%;"></div>
+                                </div>
+                                <div class="metric-sub">Pürüzsüzlük: <strong id="smoothnessScore">--</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="haralick-details">
+                            <h4>Haralick Doku Metrikleri (Akademik Çıktılar):</h4>
+                            <ul>
+                                <li>GLCM Kontrast: <span id="haralickContrast">--</span></li>
+                                <li>GLCM Homojenlik: <span id="haralickHomogeneity">--</span></li>
+                                <li>GLCM Enerji: <span id="haralickEnergy">--</span></li>
+                                <li>Yüz Kapsama Oranı: <span id="faceCoverage">--</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="regional-section" id="regionalSection" style="display: none;">
+                            <h4>Bölgesel Tam Yüz Değerlendirmesi</h4>
+                            <div class="regional-grid" id="regionalGrid"></div>
+                        </div>
+
+                        <div class="annotated-section">
+                            <div class="annotated-header">
+                                <div>
+                                    <h4>İşaretlenmiş Analiz Haritası</h4>
+                                    <p class="small-desc">Yapay zeka teşhis haritası ve lezyon dağılımı</p>
+                                </div>
+                                <button id="toggleViewBtn" class="btn btn-outline-sm" type="button">🔄 Orijinal ile Karşılaştır</button>
+                            </div>
+
+                            <div class="legend-bar">
+                                <span class="legend-item"><span class="legend-dot dot-green"></span> <strong>Yeşil Bölge:</strong> Taranan Saf Deri (ROI)</span>
+                                <span class="legend-item"><span class="legend-dot dot-red"></span> <strong>Kırmızı Halka:</strong> Egzema / Enflamasyon</span>
+                                <span>🟠 <strong>Altın Halka:</strong> Akne / Sivilce</span>
+                                <span>🟣 <strong>Mor Halka:</strong> Ben</span>
+                            </div>
+
+                            <div class="region-notes" id="regionNotes" style="display: none;"></div>
+
+                            <div class="image-comparison">
+                                <img id="annotatedImage" alt="İşaretlenmiş Görsel" class="result-img">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <div class="analysis-grid">
-            
-            <!-- Sol Kolon: Fotoğraf Yükleme Alanı -->
-            <div class="card upload-card">
-                <h2>1. Fotoğraf Yükleyin</h2>
-                <p class="subtitle">İyi aydınlatılmış, doğrudan yüzü gösteren bir portre fotoğrafı seçiniz.</p>
-
-                <div class="drop-zone" id="dropZone">
-                    <div class="drop-zone-content" id="dropZoneContent">
-                        <div class="upload-icon">📸</div>
-                        <p><strong>Fotoğrafı buraya sürükleyin</strong> ya da tıklayarak seçin</p>
-                        <span class="file-hint">Desteklenen: JPG, PNG, WEBP (Maks 10MB)</span>
-                    </div>
-                    <img id="imagePreview" class="preview-img" alt="Önizleme" style="display: none;">
-                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        <!-- ========================================================= -->
+        <!-- GÖRÜNÜM 2: GİRİŞ / KAYIT (HASTA & DOKTOR)                 -->
+        <!-- ========================================================= -->
+        <section id="viewAuth" class="app-view" style="display: none;">
+            <div class="auth-layout">
+                <div class="card auth-info-card">
+                    <span class="pill-tag">✨ Hasta &amp; Doktor Destekli Takip</span>
+                    <h2>Güvenli Cilt Analizi ve Doktor Takibi</h2>
+                    <p class="subtitle">
+                        Hastalar geçmiş yüz fotoğraflarını ve AI analiz sonuçlarını takip ederken; doktorlar yalnızca kendilerine bağlı hastaların verilerini ve görsellerini güvenli şekilde inceleyebilir.
+                    </p>
+                    <ul class="auth-feature-list">
+                        <li><span>👤</span> <strong>Hasta Hesabı:</strong> Orijinal fotoğraf + AI analiz haritası arşivi ve skor geçmişi.</li>
+                        <li><span>🩺</span> <strong>Doktor Hesabı:</strong> Otomatik Doktor Kodu ile yalnızca kendi hastalarına erişim.</li>
+                        <li><span>🔒</span> <strong>Veri İzolasyonu:</strong> Başka doktorların hastalarına erişim sunucu tarafında engellenir.</li>
+                    </ul>
                 </div>
 
-                <div class="action-buttons">
-                    <button id="analyzeBtn" class="btn btn-primary" disabled>
-                        <span class="btn-text">Analizi Başlat</span>
-                        <div class="spinner" id="btnSpinner" style="display: none;"></div>
-                    </button>
-                    <button id="resetBtn" class="btn btn-secondary" style="display: none;">Temizle</button>
+                <div class="card auth-form-card">
+                    <div class="role-switch">
+                        <button type="button" class="role-btn active" id="authRolePatient">👤 Hasta</button>
+                        <button type="button" class="role-btn" id="authRoleDoctor">🩺 Doktor</button>
+                    </div>
+
+                    <div class="mode-switch">
+                        <button type="button" class="mode-btn active" id="authModeLogin">Giriş Yap</button>
+                        <button type="button" class="mode-btn" id="authModeRegister">Kayıt Ol</button>
+                    </div>
+
+                    <div class="auth-error" id="authErrorBox" style="display: none;"></div>
+
+                    <form id="authForm" class="auth-form">
+                        <div class="form-group" id="fullNameGroup" style="display: none;">
+                            <label for="authFullName">Ad Soyad</label>
+                            <input type="text" id="authFullName" placeholder="Örn: Mustafa Akbulut">
+                        </div>
+
+                        <div class="form-group" id="doctorSelectGroup" style="display: none;">
+                            <label for="authDoctorSelect">Doktorunu Seç (İsteğe bağlı)</label>
+                            <select id="authDoctorSelect">
+                                <option value="">Şimdilik doktor bağlama</option>
+                            </select>
+                            <input type="text" id="authDoctorCodeInput" placeholder="Veya doktor kodu girin (örn: DR-1042)" style="margin-top: 0.45rem;">
+                        </div>
+
+                        <div class="form-group" id="specialtyGroup" style="display: none;">
+                            <label for="authSpecialty">Uzmanlık Alanı / Klinik</label>
+                            <input type="text" id="authSpecialty" placeholder="Örn: Dermatoloji Uzmanı">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="authEmail">E-posta</label>
+                            <div class="email-verify-row">
+                                <input type="email" id="authEmail" placeholder="ornek@dermai.com" required>
+                                <button type="button" class="btn-send-code" id="sendCodeBtn" style="display: none;">Kod Gönder</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="verificationCodeGroup" style="display: none;">
+                            <label for="authVerificationCode">E-posta Doğrulama Kodu (6 Haneli)</label>
+                            <input type="text" id="authVerificationCode" maxlength="6" inputmode="numeric" placeholder="Örn: 482915" class="code-input">
+                            <div class="code-status-msg" id="codeStatusMsg" style="display: none;"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="authPassword">Şifre</label>
+                            <input type="password" id="authPassword" placeholder="En az 6 karakter" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="authSubmitBtn">Hasta Olarak Giriş Yap →</button>
+                    </form>
+
+                    <div class="auth-footer-link">
+                        <button type="button" class="link-btn" id="continueGuestBtn">Giriş yapmadan tek seferlik analiz yap</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- GÖRÜNÜM 3: HASTA PANELİ (GEÇMİŞ ANALİZLERİM)              -->
+        <!-- ========================================================= -->
+        <section id="viewHistory" class="app-view" style="display: none;">
+            <div class="panel-header">
+                <div>
+                    <h2>Geçmiş Cilt Analizlerim</h2>
+                    <p class="subtitle">Yüklediğiniz tüm fotoğraflar, tespit edilen bulgular ve analiz haritaları</p>
+                </div>
+                <div class="panel-header-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="historyNewAnalysisBtn">+ Yeni Analiz Yap</button>
+                    <button type="button" class="btn btn-danger-sm" id="patientDeleteAccountBtn">🗑️ Hesabımı Sil</button>
                 </div>
             </div>
 
-            <!-- Sağ Kolon: Analiz Sonuç Paneli -->
-            <div class="card results-card" id="resultsCard">
-                <h2>2. Analiz Raporu</h2>
-                <p class="subtitle">Yapay zeka ve deterministik görüntü işleme metrikleri</p>
+            <!-- Doktor Eşleştirme Çubuğu -->
+            <div class="card doctor-link-bar">
+                <div class="doctor-link-info">
+                    <span>🩺</span>
+                    <div id="assignedDoctorText">Henüz bir doktora bağlı değilsiniz. Verilerinizi doktorunuzla paylaşmak için doktorunuzu seçin veya kodunu girin.</div>
+                </div>
+                <div class="doctor-link-controls">
+                    <select id="profileDoctorSelect">
+                        <option value="">Doktor Seçiniz...</option>
+                    </select>
+                    <input type="text" id="profileDoctorCode" placeholder="Doktor Kodu (DR-XXXX)">
+                    <button type="button" class="btn btn-primary btn-sm" id="saveDoctorLinkBtn">Doktoru Bağla</button>
+                </div>
+            </div>
 
-                <!-- Başlangıç Boş Durum Bilgisi -->
-                <div class="empty-state" id="emptyState">
-                    <div class="empty-icon">📊</div>
-                    <p>Sonuçları görmek için lütfen soldaki alandan bir fotoğraf yükleyip <strong>"Analizi Başlat"</strong> butonuna basınız.</p>
+            <!-- Özet İstatistik Kartları -->
+            <div class="summary-stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-label">Son Cilt Sağlık Puanı</div>
+                    <div class="stat-value" id="statLatestScore">--</div>
+                    <div class="stat-sub" id="statScoreTrend">Henüz analiz yok</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">Toplam Kayıtlı Analiz</div>
+                    <div class="stat-value" id="statTotalCount">0</div>
+                    <div class="stat-sub">Orijinal + AI Harita Arşivi</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">Son Analizdeki Bulgular</div>
+                    <div class="stat-badges" id="statLatestFindings">--</div>
+                </div>
+            </div>
+
+            <!-- Geçmiş Kart Listesi -->
+            <div id="historyEmptyState" class="card empty-state" style="display: none;">
+                <div class="empty-icon">🗂️</div>
+                <p>Henüz kayıtlı bir cilt analiziniz bulunmuyor. İlk fotoğrafınızı yükleyerek takibe başlayın.</p>
+            </div>
+            <div id="historyCardsGrid" class="history-cards-grid"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- GÖRÜNÜM 4: DOKTOR PANELİ (SADECE KENDİ HASTALARI)         -->
+        <!-- ========================================================= -->
+        <section id="viewDoctor" class="app-view" style="display: none;">
+            <div class="panel-header">
+                <div>
+                    <h2>🩺 Doktor Paneli — Hastalarım</h2>
+                    <p class="subtitle">Yalnızca sizin doktor kodunuzla bağlı hastaların analiz geçmişi ve görselleri görüntülenir.</p>
+                </div>
+                <div class="panel-header-actions">
+                    <div class="doctor-code-pill">
+                        Doktor Kodunuz: <strong id="doctorMyCode">DR-0000</strong>
+                    </div>
+                    <button type="button" class="btn btn-danger-sm" id="doctorDeleteAccountBtn">🗑️ Hesabımı Sil</button>
+                </div>
+            </div>
+
+            <div class="privacy-banner">
+                🔒 <strong>Veri İzolasyonu Aktif:</strong> Yalnızca size bağlı hastalar listelenir. Diğer doktorların hastalarına erişim sunucu tarafında engellenir.
+            </div>
+
+            <!-- AI – Doktor Doğrulama & Uyum Özeti -->
+            <div class="doctor-stats-bar" id="doctorStatsBar">
+                <div class="doc-stat-item">
+                    <span class="doc-stat-label">Toplam Analiz</span>
+                    <strong id="docStatTotal">0</strong>
+                </div>
+                <div class="doc-stat-item">
+                    <span class="doc-stat-label">⏳ Onay Bekleyen</span>
+                    <strong id="docStatPending">0</strong>
+                </div>
+                <div class="doc-stat-item">
+                    <span class="doc-stat-label">✅ Onaylanan</span>
+                    <strong id="docStatApproved" style="color: var(--success);">0</strong>
+                </div>
+                <div class="doc-stat-item">
+                    <span class="doc-stat-label">✏️ Kısmen Doğru</span>
+                    <strong id="docStatPartial" style="color: #d97706;">0</strong>
+                </div>
+                <div class="doc-stat-item">
+                    <span class="doc-stat-label">❌ Reddedilen</span>
+                    <strong id="docStatRejected" style="color: var(--danger);">0</strong>
+                </div>
+                <div class="doc-stat-item doc-stat-highlight">
+                    <span class="doc-stat-label">📊 AI – Doktor Uyum Oranı</span>
+                    <strong id="docStatAgreement">--</strong>
+                </div>
+            </div>
+
+            <div class="doctor-grid">
+                <!-- Sol: Hastalarım -->
+                <div class="card doctor-patients-card">
+                    <h3>Bağlı Hastalarım (<span id="doctorPatientCount">0</span>)</h3>
+                    <input type="text" id="doctorPatientSearch" class="search-input" placeholder="Hasta adı veya e-posta ara...">
+                    <div id="doctorPatientList" class="patient-list"></div>
                 </div>
 
-                <!-- Sonuç Verileri (Gizli başlar) -->
-                <div class="results-content" id="resultsContent" style="display: none;">
-                    
-                    <!-- Genel Skor Kartı -->
-                    <div class="score-banner">
-                        <div class="score-circle">
-                            <span class="score-num" id="overallScore">--</span>
-                            <span class="score-label">/ 100</span>
-                        </div>
-                        <div class="score-details">
-                            <h3>Genel Cilt Sağlık Puanı</h3>
-                            <p id="statusEvaluation">Analiz tamamlandı.</p>
-                        </div>
+                <!-- Sağ: Seçili Hastanın Analizleri -->
+                <div class="card doctor-analyses-card">
+                    <div id="doctorNoPatientSelected" class="empty-state">
+                        <div class="empty-icon">🩺</div>
+                        <p>Analiz geçmişini ve yüz fotoğraflarını incelemek için soldan bir hasta seçiniz.</p>
                     </div>
-
-                    <!-- Detaylı Metrik Kartları -->
-                    <div class="metric-row">
-                        <!-- Leke & Egzema Analizi -->
-                        <div class="metric-box">
-                            <div class="metric-header">
-                                <span class="metric-icon">🔴</span>
-                                <h4>Lezyon & Egzema Analizi</h4>
-                            </div>
-                            <div class="metric-value" id="spotCount">0</div>
-                            <div class="metric-desc">Tespit Edilen Odak Sayısı</div>
-                            <div class="progress-bar">
-                                <div class="progress-fill fill-red" id="spotBar" style="width: 0%;"></div>
-                            </div>
-                            <div class="metric-sub" id="spotSeverity">Hesaplanıyor...</div>
-                        </div>
-
-                        <!-- Kırışıklık & GLCM Analizi -->
-                        <div class="metric-box">
-                            <div class="metric-header">
-                                <span class="metric-icon">〰️</span>
-                                <h4>Kırışıklık (GLCM)</h4>
-                            </div>
-                            <div class="metric-value" id="wrinkleScore">0</div>
-                            <div class="metric-desc">Kırışıklık & Çizgi Yoğunluğu</div>
-                            <div class="progress-bar">
-                                <div class="progress-fill fill-blue" id="wrinkleBar" style="width: 0%;"></div>
-                            </div>
-                            <div class="metric-sub">Pürüzsüzlük: <strong id="smoothnessScore">--</strong></div>
-                        </div>
-                    </div>
-
-                    <!-- Haralick Matematiksel Öznitelikleri -->
-                    <div class="haralick-details">
-                        <h4>Haralick Doku Metrikleri (Akademik Çıktılar):</h4>
-                        <ul>
-                            <li>GLCM Kontrast: <span id="haralickContrast">--</span></li>
-                            <li>GLCM Homojenlik: <span id="haralickHomogeneity">--</span></li>
-                            <li>GLCM Enerji: <span id="haralickEnergy">--</span></li>
-                            <li>Yüz Kapsama Oranı: <span id="faceCoverage">--</span></li>
-                        </ul>
-                    </div>
-
-                    <!-- Bölgesel Tam Yüz Analizi -->
-                    <div class="regional-section" id="regionalSection" style="display: none;">
-                        <h4>Bölgesel Tam Yüz Değerlendirmesi</h4>
-                        <div class="regional-grid" id="regionalGrid"></div>
-                    </div>
-
-                    <!-- AI İşaretli Görsel İnceleme -->
-                    <div class="annotated-section">
-                        <div class="annotated-header">
+                    <div id="doctorPatientDetailPane" style="display: none;">
+                        <div class="selected-patient-header">
                             <div>
-                                <h4>İşaretlenmiş Analiz Haritası</h4>
-                                <p class="small-desc">Yapay zeka teşhis haritası ve lezyon dağılımı</p>
+                                <h3 id="doctorSelectedPatientName">Hasta Adı</h3>
+                                <p class="subtitle" id="doctorSelectedPatientMeta"></p>
                             </div>
-                            <button id="toggleViewBtn" class="btn btn-outline-sm" type="button">🔄 Orijinal ile Karşılaştır</button>
+                            <span class="score-chip" id="doctorSelectedPatientScore">--</span>
                         </div>
-
-                        <!-- Renk Lejantı -->
-                        <div class="legend-bar">
-                            <span class="legend-item"><span class="legend-dot dot-green"></span> <strong>Yeşil Bölge:</strong> Taranan Saf Deri (ROI)</span>
-                            <span class="legend-item"><span class="legend-dot dot-red"></span> <strong>Kırmızı Halka:</strong> Egzema / Enflamasyon</span>
-                            <span>🟠 <strong>Altın Halka:</strong> Akne / Sivilce</span>
-                            <span>🟣 <strong>Mor Halka:</strong> Ben</span>
-                        </div>
-
-                        <!-- Bölge notları (sakal / yüz tespiti bilgisi) -->
-                        <div class="region-notes" id="regionNotes" style="display: none;"></div>
-
-                        <div class="image-comparison">
-                            <img id="annotatedImage" alt="İşaretlenmiş Görsel" class="result-img">
-                        </div>
+                        <div id="doctorPatientAnalysesList" class="doctor-analyses-list"></div>
                     </div>
+                </div>
+            </div>
+        </section>
 
+        <!-- ========================================================= -->
+        <!-- GÖRÜNÜM 5: ANALİZ DETAY & GÖRSEL KARŞILAŞTIRMA            -->
+        <!-- ========================================================= -->
+        <section id="viewDetail" class="app-view" style="display: none;">
+            <div class="panel-header">
+                <div class="detail-header-left">
+                    <button type="button" class="btn btn-secondary btn-sm" id="detailBackBtn">← Geri Dön</button>
+                    <div>
+                        <h2 id="detailTitle">Analiz Detayı</h2>
+                        <p class="subtitle" id="detailSubtitle"></p>
+                    </div>
+                </div>
+                <div class="detail-mode-btns">
+                    <button type="button" class="btn btn-sm active-mode" id="detailModeSide">Yan Yana</button>
+                    <button type="button" class="btn btn-sm" id="detailModeSingle">Tek Görsel Geçiş</button>
+                    <button type="button" class="btn btn-danger-sm" id="detailDeleteBtn" style="display: none;">🗑️ Kaydı Sil</button>
                 </div>
             </div>
 
-        </div>
+            <!-- Görsel Karşılaştırma Kartı -->
+            <div class="card compare-card">
+                <div id="detailSideView" class="compare-side-grid">
+                    <div class="compare-pane">
+                        <div class="compare-pane-header">
+                            <span>📸 Yüklenen Orijinal Fotoğraf</span>
+                            <span class="muted-tag">Kullanıcı Yüklemesi</span>
+                        </div>
+                        <div class="compare-img-box">
+                            <img id="detailOriginalImg" alt="Orijinal Fotoğraf">
+                        </div>
+                    </div>
+                    <div class="compare-pane">
+                        <div class="compare-pane-header">
+                            <span>🔬 AI İşaretli Analiz Sonucu</span>
+                            <span class="success-tag">ROI + Lezyon Haritası</span>
+                        </div>
+                        <div class="compare-img-box">
+                            <img id="detailAnnotatedImg" alt="Analiz Sonucu">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="detailSingleView" class="compare-single" style="display: none;">
+                    <div class="compare-pane-header">
+                        <span id="detailSingleLabel">🔬 AI İşaretli Analiz Sonucu</span>
+                        <button type="button" class="btn btn-primary btn-sm" id="detailSingleToggleBtn">🔄 Orijinal / Analiz Değiştir</button>
+                    </div>
+                    <div class="compare-img-box compare-img-box-lg">
+                        <img id="detailSingleImg" alt="Karşılaştırma Görseli">
+                    </div>
+                </div>
+
+                <div class="legend-bar" style="margin-top: 1rem;">
+                    <span class="legend-item"><span class="legend-dot dot-green"></span> <strong>Yeşil:</strong> Taranan Cilt (ROI)</span>
+                    <span class="legend-item"><span class="legend-dot dot-red"></span> <strong>Kırmızı:</strong> Egzema / Eritem</span>
+                    <span>🟠 <strong>Altın:</strong> Akne / Sivilce</span>
+                    <span>🟣 <strong>Mor:</strong> Ben / Pigment</span>
+                </div>
+            </div>
+
+            <!-- AI Raporu & Doktor Raporu Doğrulama Ekranı (Yan Yana) -->
+            <div class="report-verification-grid">
+                <!-- Sol: Yapay Zeka Ön Raporu -->
+                <div class="card report-card ai-report-card">
+                    <div class="report-card-header">
+                        <div>
+                            <h3>🤖 Yapay Zeka (AI) Ön Raporu</h3>
+                            <p class="subtitle">Görüntü işleme + AI karar destek çıktısı</p>
+                        </div>
+                        <div class="report-header-right">
+                            <span class="ai-source-badge" id="detailAiSourceBadge">🤖 AI</span>
+                            <button type="button" class="btn btn-outline-sm" id="regenerateAiReportBtn" style="display: none;">🔄 Yenile</button>
+                        </div>
+                    </div>
+                    <div class="ai-report-body" id="detailAiReportText">AI ön raporu hazırlanıyor...</div>
+                </div>
+
+                <!-- Sağ: Doktor Raporu & Doğrulama -->
+                <div class="card report-card doctor-report-card">
+                    <div class="report-card-header">
+                        <div>
+                            <h3>🩺 Doktor Raporu &amp; Doğrulama</h3>
+                            <p class="subtitle" id="detailVerifiedMeta">Doktor teyidi bekleniyor</p>
+                        </div>
+                        <span class="verify-badge verify-pending" id="detailVerifyBadge">⏳ Onay Bekliyor</span>
+                    </div>
+
+                    <!-- Doktor Doğrulama Seçenekleri (Sadece Doktor Görür) -->
+                    <div class="verify-decision-group" id="doctorVerifyControls" style="display: none;">
+                        <span class="verify-label">AI Raporunun Doğruluğunu Teyit Edin:</span>
+                        <div class="verify-btn-row">
+                            <button type="button" class="verify-choice-btn" data-status="APPROVED" id="verifyBtnApprove">✅ Doğru (Onayla)</button>
+                            <button type="button" class="verify-choice-btn" data-status="PARTIALLY_APPROVED" id="verifyBtnPartial">✏️ Kısmen Doğru</button>
+                            <button type="button" class="verify-choice-btn" data-status="REJECTED" id="verifyBtnReject">❌ Hatalı (Reddet)</button>
+                        </div>
+                    </div>
+
+                    <label class="verify-label" for="detailDoctorNoteInput" style="margin-top: 0.75rem; display: block;">Doktor Klinik Raporu / Değerlendirme:</label>
+                    <textarea id="detailDoctorNoteInput" class="doctor-note-textarea" rows="6" placeholder="Doktor değerlendirmesi henüz girilmemiş..."></textarea>
+                    <div class="note-actions" id="detailDoctorNoteActions" style="display: none;">
+                        <span id="detailNoteSavedMsg" class="note-saved-msg" style="display: none;">✓ Doğrulama ve rapor kaydedildi</span>
+                        <button type="button" class="btn btn-primary btn-sm" id="saveDoctorNoteBtn">Teyit Et ve Raporu Kaydet</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alt Sayısal Metrik Kartları -->
+            <div class="detail-metrics-grid detail-metrics-2col">
+                <div class="card">
+                    <h4>Genel Cilt Sağlık Puanı</h4>
+                    <div class="detail-big-score"><span id="detailScoreVal">--</span> <small>/ 100</small></div>
+                    <p id="detailEvalText" class="detail-eval"></p>
+                </div>
+
+                <div class="card">
+                    <h4>Tespit Edilen Bulgular &amp; Doku (GLCM)</h4>
+                    <ul class="detail-metric-list" id="detailMetricList"></ul>
+                </div>
+            </div>
+        </section>
 
     </main>
+
+    <!-- Hesap Silme Onay Modalı -->
+    <div id="deleteAccountModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-card">
+            <h3>⚠️ Hesabı Kalıcı Olarak Sil</h3>
+            <p id="deleteAccountWarning" class="modal-warning"></p>
+            <div class="auth-error" id="deleteAccountError" style="display: none;"></div>
+            <div class="form-group">
+                <label for="deleteAccountPassword">Onaylamak için mevcut şifrenizi giriniz</label>
+                <input type="password" id="deleteAccountPassword" placeholder="Şifreniz">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="cancelDeleteAccountBtn">Vazgeç</button>
+                <button type="button" class="btn btn-danger-solid-sm" id="confirmDeleteAccountBtn">Hesabımı Kalıcı Olarak Sil</button>
+            </div>
+        </div>
+    </div>
 
     <footer class="footer">
         <p>Namık Kemal Üniversitesi - Bilgisayar Mühendisliği </p>

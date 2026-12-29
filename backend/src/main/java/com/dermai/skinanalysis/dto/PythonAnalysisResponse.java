@@ -43,6 +43,12 @@ public class PythonAnalysisResponse {
         @JsonProperty("pigment_spots_count")
         private Integer pigmentSpotsCount;
 
+        @JsonProperty("acne_spots_count")
+        private Integer acneSpotsCount;
+
+        @JsonProperty("mole_count")
+        private Integer moleCount;
+
         @JsonProperty("blemish_density_percentage")
         private Double blemishDensityPercentage;
 

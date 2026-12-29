@@ -16,6 +16,7 @@ backend/target/
 *.log
 
 # H2 Database
+backend/data/
 *.mv.db
 *.trace.db
 

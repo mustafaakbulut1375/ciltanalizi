@@ -37,11 +37,24 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
+
+        <!-- E-posta Dogrulama Kodu Gonderimi (SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         
-        <!-- Kurulum gerektirmeyen gomulu H2 Veritabani -->
+        <!-- Kurulum gerektirmeyen gomulu H2 Veritabani (Yerel gelistirme) -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Canli ortam (Render / Neon / Docker) icin PostgreSQL surucusu -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
         

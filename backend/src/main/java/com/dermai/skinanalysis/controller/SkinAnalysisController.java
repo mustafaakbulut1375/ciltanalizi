@@ -1,7 +1,9 @@
 package com.dermai.skinanalysis.controller;
 
+import com.dermai.skinanalysis.dto.AuthDtos.AnalysisRecordDto;
 import com.dermai.skinanalysis.dto.PythonAnalysisResponse;
-import com.dermai.skinanalysis.model.AnalysisRecord;
+import com.dermai.skinanalysis.model.User;
+import com.dermai.skinanalysis.service.AuthService;
 import com.dermai.skinanalysis.service.SkinAnalysisService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,33 +22,30 @@ import java.util.Map;
 public class SkinAnalysisController {
 
     private final SkinAnalysisService analysisService;
+    private final AuthService authService;
 
-    /**
-     * Sağlık Kontrol Uç Noktası
-     */
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> healthCheck() {
         Map<String, Object> status = new HashMap<>();
         status.put("service", "Java Spring Boot Skin Analysis Backend");
         status.put("status", "UP");
-        status.put("database", "H2 In-Memory DB Active");
+        status.put("database", "H2 Persistent File DB Active");
         return ResponseEntity.ok(status);
     }
 
-    /**
-     * Fotoğraf Yükleme ve Analiz Uç Noktası
-     */
     @PostMapping(value = "/analyze", consumes = "multipart/form-data")
-    public ResponseEntity<?> analyzeFaceSkin(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> analyzeFaceSkin(
+            @RequestParam("file") MultipartFile file,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
         try {
-            PythonAnalysisResponse response = analysisService.processAndSaveAnalysis(file);
+            User currentUser = authService.resolveOptionalUser(authHeader);
+            PythonAnalysisResponse response = analysisService.processAndSaveAnalysis(file, currentUser);
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Dosya işleme hatası: " + e.getMessage()));
         } catch (WebClientResponseException e) {
-            // Python servisi çalışıyor ama hata döndürdü (ör. analiz hatası)
             return ResponseEntity.status(502).body(Map.of(
                     "error", "Yapay zeka servisi hata döndürdü (HTTP " + e.getStatusCode().value() + ").",
                     "details", e.getResponseBodyAsString()
@@ -59,11 +58,27 @@ public class SkinAnalysisController {
         }
     }
 
-    /**
-     * Geçmiş Analiz Kayıtlarını Listeleme Uç Noktası
-     */
     @GetMapping("/history")
-    public ResponseEntity<List<AnalysisRecord>> getAnalysisHistory() {
-        return ResponseEntity.ok(analysisService.getAllAnalysisHistory());
+    public ResponseEntity<List<AnalysisRecordDto>> getMyHistory(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        User currentUser = authService.requireUser(authHeader);
+        return ResponseEntity.ok(analysisService.getUserHistory(currentUser));
+    }
+
+    @GetMapping("/history/{id}")
+    public ResponseEntity<AnalysisRecordDto> getMyHistoryDetail(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id) {
+        User currentUser = authService.requireUser(authHeader);
+        return ResponseEntity.ok(analysisService.getUserRecordDetail(currentUser, id));
+    }
+
+    @DeleteMapping("/history/{id}")
+    public ResponseEntity<Map<String, String>> deleteMyHistory(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id) {
+        User currentUser = authService.requireUser(authHeader);
+        analysisService.deleteUserRecord(currentUser, id);
+        return ResponseEntity.ok(Map.of("status", "deleted"));
     }
 }

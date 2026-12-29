@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dermaidb
+      POSTGRES_USER: dermai
+      POSTGRES_PASSWORD: dermai_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: ai_service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - ai-service
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AI_SERVICE_URL: http://ai-service:8000
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dermaidb
+      SPRING_DATASOURCE_USERNAME: dermai
+      SPRING_DATASOURCE_PASSWORD: dermai_password
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+
+volumes:
+  postgres_data:

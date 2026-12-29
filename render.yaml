@@ -1,0 +1,40 @@
+services:
+  # 1. Python FastAPI Yapay Zeka & Görüntü İşleme Servisi
+  - type: web
+    name: dermai-ai
+    runtime: docker
+    dockerfilePath: ./ai_service/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+
+  # 2. Java Spring Boot Backend + Web Arayüzü
+  - type: web
+    name: dermai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: dermai-ai
+          property: hostport
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_DEV_FALLBACK
+        value: "true"

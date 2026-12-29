@@ -22,8 +22,13 @@ public class AppConfig implements WebMvcConfigurer {
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(size))
                 .build();
 
+        String normalizedUrl = aiServiceUrl != null ? aiServiceUrl.trim() : "http://localhost:8000";
+        if (!normalizedUrl.startsWith("http://") && !normalizedUrl.startsWith("https://")) {
+            normalizedUrl = "http://" + normalizedUrl;
+        }
+
         return WebClient.builder()
-                .baseUrl(aiServiceUrl)
+                .baseUrl(normalizedUrl)
                 .exchangeStrategies(strategies)
                 .build();
     }
